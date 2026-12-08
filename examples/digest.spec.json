@@ -1,0 +1,12 @@
+{
+  "stage": "digest",
+  "checks": [
+    { "id": "digest-exists", "kind": "exists", "path": "digest.md" },
+    { "id": "digest-not-stub", "kind": "min_chars", "path": "digest.md", "value": 200 },
+    { "id": "digest-sections", "kind": "require_sections", "path": "digest.md",
+      "value": ["## 概览", "## 分组", "## 转化机会"] },
+    { "id": "no-absolute-path", "kind": "regex_absent", "path": "digest.md",
+      "value": "[A-Za-z]:[\\\\/]" },
+    { "id": "no-todo", "kind": "regex_absent", "path": "digest.md", "value": "(?i)todo|待补" }
+  ]
+}
