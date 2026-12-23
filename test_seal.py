@@ -19,14 +19,31 @@ class CliTest(unittest.TestCase):
         self._write_spec()
 
     def _write_spec(self, checks=None, stage="digest"):
-        self.specfile.write_text(json.dumps({
-            "stage": stage,
-            "checks": checks or [
-                {"id": "exists", "kind": "exists", "path": "artifact.md"},
-                {"id": "long", "kind": "min_chars", "path": "artifact.md", "value": 10},
-                {"id": "section", "kind": "require_sections", "path": "artifact.md", "value": ["## 做什么"]},
-            ],
-        }, ensure_ascii=False), encoding="utf-8")
+        self.specfile.write_text(
+            json.dumps(
+                {
+                    "stage": stage,
+                    "checks": checks
+                    or [
+                        {"id": "exists", "kind": "exists", "path": "artifact.md"},
+                        {
+                            "id": "long",
+                            "kind": "min_chars",
+                            "path": "artifact.md",
+                            "value": 10,
+                        },
+                        {
+                            "id": "section",
+                            "kind": "require_sections",
+                            "path": "artifact.md",
+                            "value": ["## 做什么"],
+                        },
+                    ],
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
 
     def _main(self, *argv):
         out, err = io.StringIO(), io.StringIO()
@@ -45,7 +62,9 @@ class CliTest(unittest.TestCase):
 
     def test_check_fail_exit1(self):
         self.art.write_text("", encoding="utf-8")
-        self._write_spec([{"id": "long", "kind": "min_chars", "path": "artifact.md", "value": 100}])
+        self._write_spec(
+            [{"id": "long", "kind": "min_chars", "path": "artifact.md", "value": 100}]
+        )
         code, out = self._main("check", str(self.specfile))
         self.assertEqual(code, 1)
         self.assertIn("FAIL", out)
@@ -68,7 +87,9 @@ class CliTest(unittest.TestCase):
 
     def test_seal_failure_writes_no_marker(self):
         self.art.write_text("", encoding="utf-8")
-        self._write_spec([{"id": "long", "kind": "min_chars", "path": "artifact.md", "value": 100}])
+        self._write_spec(
+            [{"id": "long", "kind": "min_chars", "path": "artifact.md", "value": 100}]
+        )
         code, _ = self._main("seal", str(self.specfile), "--allow-live")
         self.assertEqual(code, 2)
         self.assertFalse(self._marker().exists())

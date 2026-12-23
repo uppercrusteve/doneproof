@@ -6,6 +6,7 @@
 3  拒绝盖章（检查期间产物被写）
 4  无印章或已 stale
 """
+
 from __future__ import annotations
 
 import argparse
@@ -39,16 +40,22 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "check":
             results = sealmod.run_checks(spec)
             for r in results:
-                _emit(f"{'PASS' if r.ok else 'FAIL'} {r.cid} [{r.kind}] {r.detail}"
-                      + (f" ({r.path})" if r.path else ""), args.quiet)
+                _emit(
+                    f"{'PASS' if r.ok else 'FAIL'} {r.cid} [{r.kind}] {r.detail}"
+                    + (f" ({r.path})" if r.path else ""),
+                    args.quiet,
+                )
             bad = sum(1 for r in results if not r.ok)
             _emit(f"--- {len(results) - bad}/{len(results)} 通过", args.quiet)
             return 1 if bad else 0
 
         if args.command == "seal":
             marker = sealmod.seal(spec, allow_live=args.allow_live)
-            _emit(f"sealed {marker['stage']} ({len(marker['checks'])} 断言, "
-                  f"{len(marker['artifacts'])} 产物)", args.quiet)
+            _emit(
+                f"sealed {marker['stage']} ({len(marker['checks'])} 断言, "
+                f"{len(marker['artifacts'])} 产物)",
+                args.quiet,
+            )
             return 0
 
         if args.command == "status":

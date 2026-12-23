@@ -1,4 +1,5 @@
 """spec 的装载与校验。spec 是「什么算做完」的唯一出处，所以它的哈希也进了印章。"""
+
 from __future__ import annotations
 
 import hashlib
@@ -83,7 +84,11 @@ def _validate_args(check: dict) -> None:
     kind = check["kind"]
     if kind == "cmd_exit0":
         cmd = check.get("cmd")
-        if not isinstance(cmd, list) or not cmd or not all(isinstance(x, str) for x in cmd):
+        if (
+            not isinstance(cmd, list)
+            or not cmd
+            or not all(isinstance(x, str) for x in cmd)
+        ):
             raise SpecError(f"检查 {check['id']!r} 需要字符串数组 cmd")
         return
     p = check.get("path")
@@ -98,5 +103,9 @@ def _validate_args(check: dict) -> None:
             raise SpecError(f"检查 {check['id']!r} 需要非负整数 value")
     if kind == "require_sections":
         v = check.get("value")
-        if not isinstance(v, list) or not v or not all(isinstance(s, str) and s for s in v):
+        if (
+            not isinstance(v, list)
+            or not v
+            or not all(isinstance(s, str) and s for s in v)
+        ):
             raise SpecError(f"检查 {check['id']!r} 需要非空字符串数组 value")

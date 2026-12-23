@@ -3,6 +3,7 @@
 每个检查返回 CheckResult。只有 kind 在 KINDS 里、参数齐了才允许进 spec。
 所有检查都是只读的（cmd_exit0 除外，它跑外部命令）。
 """
+
 from __future__ import annotations
 
 import re
@@ -48,6 +49,7 @@ def _need_path(spec: dict) -> str:
 # --- 各 kind 的实现 -------------------------------------------------------
 # 约定：抛 SpecError = spec 有问题；返回 CheckResult = 判定有结论。
 
+
 def k_exists(spec: dict, base) -> CheckResult:
     path = _need_path(spec)
     ok = (base / path).is_file()
@@ -67,24 +69,41 @@ def k_min_chars(spec: dict, base) -> CheckResult:
 def k_contains(spec: dict, base) -> CheckResult:
     path, needle = _need_path(spec), _need_str(spec)
     ok = needle in _read(str(base / path))
-    return CheckResult(spec["id"], "contains", ok, f"{'含' if ok else '缺'} {needle[:40]!r}", path)
+    return CheckResult(
+        spec["id"], "contains", ok, f"{'含' if ok else '缺'} {needle[:40]!r}", path
+    )
 
 
 def k_not_contains(spec: dict, base) -> CheckResult:
     path, needle = _need_path(spec), _need_str(spec)
     hit = needle in _read(str(base / path))
-    return CheckResult(spec["id"], "not_contains", not hit, f"{'仍含' if hit else '已无'} {needle[:40]!r}", path)
+    return CheckResult(
+        spec["id"],
+        "not_contains",
+        not hit,
+        f"{'仍含' if hit else '已无'} {needle[:40]!r}",
+        path,
+    )
 
 
 def k_require_sections(spec: dict, base) -> CheckResult:
     path = _need_path(spec)
     need = spec.get("value")
-    if not isinstance(need, list) or not need or not all(isinstance(s, str) and s for s in need):
+    if (
+        not isinstance(need, list)
+        or not need
+        or not all(isinstance(s, str) and s for s in need)
+    ):
         raise SpecError(f"检查 {spec['id']!r} 需要非空字符串数组 value")
     txt = _read(str(base / path))
     missing = [s for s in need if s not in txt]
-    return CheckResult(spec["id"], "require_sections", not missing,
-                       f"缺 {missing}" if missing else f"{len(need)} 节齐全", path)
+    return CheckResult(
+        spec["id"],
+        "require_sections",
+        not missing,
+        f"缺 {missing}" if missing else f"{len(need)} 节齐全",
+        path,
+    )
 
 
 def _compile(spec: dict) -> re.Pattern:
@@ -117,16 +136,26 @@ def k_cmd_exit0(spec: dict, base) -> CheckResult:
     if not isinstance(cmd, list) or not cmd or not all(isinstance(c, str) for c in cmd):
         raise SpecError(f"检查 {spec['id']!r} 需要字符串数组 cmd")
     try:
-        proc = subprocess.run(cmd, cwd=str(base), capture_output=True, text=True,
-                              timeout=spec.get("timeout", CMD_TIMEOUT),
-                              encoding="utf-8", errors="replace")
+        proc = subprocess.run(
+            cmd,
+            cwd=str(base),
+            capture_output=True,
+            text=True,
+            timeout=spec.get("timeout", CMD_TIMEOUT),
+            encoding="utf-8",
+            errors="replace",
+        )
     except FileNotFoundError:
         return CheckResult(spec["id"], "cmd_exit0", False, f"命令不存在: {cmd[0]}")
     except subprocess.TimeoutExpired:
         return CheckResult(spec["id"], "cmd_exit0", False, "超时")
     tail = (proc.stdout + proc.stderr).strip().splitlines()
-    return CheckResult(spec["id"], "cmd_exit0", proc.returncode == 0,
-                       f"退出码 {proc.returncode}" + (f": {tail[-1][:60]}" if tail else ""))
+    return CheckResult(
+        spec["id"],
+        "cmd_exit0",
+        proc.returncode == 0,
+        f"退出码 {proc.returncode}" + (f": {tail[-1][:60]}" if tail else ""),
+    )
 
 
 KINDS: dict[str, Callable[[dict, object], CheckResult]] = {
